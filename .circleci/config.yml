@@ -1,0 +1,33 @@
+version: 2.1
+jobs:
+  grind:
+    docker:
+      - image: cimg/python:3.11
+    resource_class: medium
+    steps:
+      - run:
+          name: clone private repo
+          command: |
+            git clone -q https://x-access-token:$GH_TOKEN@github.com/Assistentus/santa26-anneal.git repo
+            cd repo && git log --oneline -1 && ls
+      - run:
+          name: prep
+          command: |
+            cd repo
+            chmod +x tri/exp/grind_hunter/bin/anneal
+            mkdir -p tri/exp/grind_hunter/res tri/exp/grind_hunter/wins tri/reganneal_out
+            grep -m1 -o avx2 /proc/cpuinfo || true; nproc
+      - run:
+          name: grind
+          no_output_timeout: 120m
+          command: |
+            cd repo
+            GRIND_ROOT=$PWD python3 tri/exp/grind_hunter/grind.py tri/exp/grind_hunter/work/cc2.txt 1500 2 16200001 cc2
+      - store_artifacts:
+          path: repo/tri/reganneal_out
+      - store_artifacts:
+          path: repo/tri/exp/grind_hunter/res
+workflows:
+  anneal:
+    jobs:
+      - grind
